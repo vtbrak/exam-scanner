@@ -183,8 +183,9 @@ function reviewExam(exam, papers, roster) {
   // missingAll: every roster student with no paper for a round (stays listed after acknowledging/export);
   // missing: the ones not yet acknowledged (asked about at export).
   const missing = [], missingAll = [];
+  const withdrawn = roster?.withdrawn || {};
   if (roster) for (const s of roster.students) for (const r of ["AB", "C"]) {
-    if (groups.has(s.id + "|" + r)) continue;
+    if (groups.has(s.id + "|" + r) || withdrawn[s.id]) continue;   // withdrawn students aren't expected to turn in papers
     const acked = !!exam.ack?.[s.id + "|" + r];
     missingAll.push({ student: s, round: r, acked });
     if (!acked) missing.push({ student: s, round: r });

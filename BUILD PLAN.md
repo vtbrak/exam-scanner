@@ -37,17 +37,42 @@ Not yet tested on the iPhone:
 - The bubbles are small targets for tap-to-fix on a phone (about 20 pt apart). Consider pinch-zoom on the paper image if mis-taps happen.
 - Manual taps can create multi-letter answers without a flag; the change is logged and the score updates.
 
+## Releasing an update (avoids the phone loading stale files)
+- Bump the version in **three** places: `APP_VERSION` in `app.js`, the `?v=` on the four script tags in `index.html`, and `CACHE` in `sw.js` (when its file list or logic changes).
+- `sw.js` fetches with `cache: "no-cache"`, so the phone checks GitHub for changes instead of reusing a copy for up to 10 minutes (added in 1.1.0).
+- The version shows at the bottom of the app's home screen, so the user can check which version is loaded.
+
 ## Decisions made while building
 
 - **Answers per paper:** strings, where `""` = blank, `"C"`, or `"AD"`. Manual fixes override the scan. The darkness threshold only affects new scans; it never re-reads fixed papers.
 - **Keys:** the master (Form A) key and the dropped set are the source of truth. B and C keys are derived through the letter mapping, so an edit on any form carries to the others.
 - **Grading:** correct if the answer is one letter contained in the key, or equals a two-letter key. A dropped question gives 2 points, `Drop`. Grade CSV columns are exactly `../output headers.csv`, numbered by the student's own form.
-- **Export blocking:** grade CSV and item analysis are blocked until flags are resolved and missing papers are acknowledged. Papers from students not on the roster are left out and don't block. The image PDF and change log can be exported any time.
+- **Export blocking:** grade CSV and item analysis are blocked until scanning flags are resolved. Missing papers don't block; the export asks you to acknowledge them first (`ackMissing`, logged). Papers from students not on the roster are left out and don't block. The image PDF and change log can be exported any time.
 - **Flag resolutions:** confirm blank (→ `BNK`), confirm faint, keep a double mark (scored wrong), assign a student from the roster, choose the form, "form is correct" (wrong-form flag), "use this paper" (duplicates; the others are excluded), acknowledge a missing paper.
-- **Possible wrong form:** flagged when another form's key scores at least 6 more questions correct.
+- **Possible wrong form:** flagged when another form's key scores at least 3 more questions correct (`WRONG_FORM_MARGIN` in logic.js; was 6).
+- **No form:** Form A/B/C buttons show each key's score and mark the likely form. Answer flags are computed without a form; a double mark on a two-answer key clears once the form is set.
 - **Image PDF:** one page per paper, sorted by last name, with a header line: name, ID, form, score.
 - **Testing without a camera:** the test hook `window.ES.scanImage(url)` adds a photo as a capture. Test fixtures: CSV versions of the example mapping and roster, plus synthetic sheets filled from those keys and IDs.
 
-## Next steps
+## Next steps (roadmap, 2026-10-07)
 
-1. The user uploads the files to a new GitHub Pages repository and tests on the iPhone with real sheets.
+**Done (2026-10-13):** 1.1.0 is on GitHub and loading on the iPhone. The user ran a trial with the real mapping and roster files: up and running.
+
+**Before the first exam (remaining)**
+- Feed the exported Grades CSV into the exam grade tool (user is doing this) and confirm it accepts `BNK`, `AB`, `Drop` and `80.0`.
+
+**Before the first exam (original list)**
+1. Upload the changed `app.js`, `logic.js` and `pdfgen.js` to GitHub.
+2. Trial run on the iPhone with a few filled-in sheets, including Form C: scan → review → export → back up. Close the app and reopen it to confirm the data is still there.
+3. Import the real Exam Maker mapping CSV and the real roster CSV. Optionally drop them in the project folder for a pre-check.
+4. Feed the trial Grades CSV into the exam grade tool to confirm it accepts `BNK`, `AB`, `Drop` and `80.0`.
+
+**After the first exam**
+- Tune the darkness threshold (27%) from real exam data; 22% would reduce "faint" flags.
+- Watch the wrong-form margin (3) for false flags on low scorers.
+- Add pinch-zoom on the paper image if tap-to-fix mis-taps happen.
+
+**Later / optional**
+- Answer keys two per page.
+- Other sheet layouts (more questions, a different ID length).
+- Better handling of curled or folded sheets (low priority).

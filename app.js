@@ -1,6 +1,6 @@
 /* Exam Scanner — storage, screens and actions. Depends on engine.js, logic.js, pdfgen.js. */
 "use strict";
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 
 /* ============================================================
    Storage (IndexedDB, on this phone only)
@@ -133,9 +133,11 @@ function homeHTML() {
       ${rv.missingAll.length ? `<span class="chip">${rv.missingAll.length} missing</span>` : ""}
       ${e.changedSinceExport ? `<span class="chip">Changed since export</span>` : ""}</div></button>`;
   }).join("") || `<p class="empty">No exams yet. Import the mapping file from Exam Maker to create one.</p>`;
-  const rosters = [...S.rosters.values()].sort((a, b) => b.code.localeCompare(a.code)).map(r =>
-    `<div class="row static"><div class="row-main"><div class="row-title">Semester ${esc(r.code)}</div>
-     <div class="row-sub">${r.students.length} students · imported ${fmtDate(r.importedAt)}</div></div></div>`).join("") || `<p class="empty">No rosters imported yet.</p>`;
+  const rosters = [...S.rosters.values()].sort((a, b) => b.code.localeCompare(a.code)).map(r => {
+    const wd = Object.keys(r.withdrawn || {}).length;
+    return `<button class="row" data-act="openRoster" data-code="${esc(r.code)}"><div class="row-main"><div class="row-title">Semester ${esc(r.code)}</div>
+     <div class="row-sub">${r.students.length} students${wd ? ` · ${wd} withdrawn` : ""} · imported ${fmtDate(r.importedAt)}</div></div><div class="row-side"><span class="chip">Open</span></div></button>`;
+  }).join("") || `<p class="empty">No rosters imported yet.</p>`;
   return `
   <header class="bar"><h1>Exam Scanner</h1><button class="ghost" data-act="settings">Settings</button></header>
   <main>
@@ -430,14 +432,39 @@ async function applyKey(exam, n, letters, drop) {
 function rosterHTML(exam, papers) {
   const roster = rosterFor(exam);
   if (!roster) return `<div class="banner">No roster for semester <b>${esc(exam.quizClass)}</b> yet.</div><div class="actions"><button class="primary" data-act="importRoster">Import roster</button></div>`;
-  const has = new Set(papers.filter(p => !p.excluded && p.form).map(p => p.sid + "|" + ROUND(p.form)));
+  const has = new Set(papers.filter(p => !p.excluded && p.form).map(p => p.sid + "|" + ROUND(p.form))), wd = roster.withdrawn || {};
+  let nAB = 0, nC = 0;
+  // Two status areas per student: A/B (amber when missing) and C (purple when missing).
+  const pill = (s, r, withdrawn) => {
+    const label = r === "AB" ? "A/B" : "C";
+    if (has.has(s.id + "|" + r)) return `<span class="pill ok">${label} ✓</span>`;
+    if (withdrawn) return `<span class="pill">${label} —</span>`;
+    if (r === "AB") nAB++; else nC++;
+    return `<span class="pill miss-${r.toLowerCase()}">${label} missing${exam.ack?.[s.id + "|" + r] ? " (ack.)" : ""}</span>`;
+  };
   const list = [...roster.students].sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)).map(s => {
-    const ab = has.has(s.id + "|AB") ? "✓" : exam.ack?.[s.id + "|AB"] ? "absent" : "—", c = has.has(s.id + "|C") ? "✓" : exam.ack?.[s.id + "|C"] ? "absent" : "—";
-    return `<div class="row static"><div class="row-main"><div class="row-title">${esc(s.last)}, ${esc(s.first)}</div><div class="row-sub">${s.id}</div></div>
-      <div class="row-side rosterstat"><span>A/B ${ab}</span><span>C ${c}</span></div></div>`;
+    const withdrawn = !!wd[s.id];
+    return `<div class="row static ${withdrawn ? "withdrawn" : ""}"><div class="row-main"><div class="row-title">${esc(s.last)}, ${esc(s.first)}${withdrawn ? ` <span class="chip">Withdrawn</span>` : ""}</div><div class="row-sub">${s.id}</div></div>
+      <div class="pills">${pill(s, "AB", withdrawn)}${pill(s, "C", withdrawn)}</div></div>`;
   }).join("");
-  return `<div class="summary">Semester ${esc(roster.code)} · ${roster.students.length} students · imported ${fmtDate(roster.importedAt)}</div>
-    <div class="actions"><button data-act="importRoster">Import updated roster</button></div><div class="list">${list}</div>`;
+  const nWd = roster.students.filter(s => wd[s.id]).length;
+  return `<div class="summary">Semester ${esc(roster.code)} · ${roster.students.length} students${nWd ? ` · ${nWd} withdrawn` : ""} · imported ${fmtDate(roster.importedAt)}<br>
+    <span class="pill miss-ab">A/B missing ${nAB}</span> <span class="pill miss-c">C missing ${nC}</span></div>
+    <div class="actions"><button data-act="openRoster" data-code="${esc(roster.code)}">Mark withdrawals</button><button data-act="importRoster">Import updated roster</button></div><div class="list">${list}</div>`;
+}
+
+/* ---------- Semester roster (withdrawals) ---------- */
+function openRoster(code) {
+  const r = S.rosters.get(code); if (!r) return;
+  const wd = r.withdrawn || {};
+  const rows = [...r.students].sort((a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)).map(s => wd[s.id]
+    ? `<div class="row static withdrawn"><div class="row-main"><div class="row-title">${esc(s.last)}, ${esc(s.first)} <span class="chip">Withdrawn</span></div><div class="row-sub">${s.id} · since ${fmtDate(wd[s.id])}</div></div>
+       <div class="row-side"><button class="small" data-act="setWithdrawn" data-code="${esc(code)}" data-sid="${s.id}" data-on="0">Undo</button></div></div>`
+    : `<div class="row static"><div class="row-main"><div class="row-title">${esc(s.last)}, ${esc(s.first)}</div><div class="row-sub">${s.id}</div></div>
+       <div class="row-side"><button class="small" data-act="setWithdrawn" data-code="${esc(code)}" data-sid="${s.id}" data-on="1">Withdrawn</button></div></div>`).join("");
+  openModal(`<div class="sheet-top"><h2>Semester ${esc(code)} roster</h2><button class="ghost" data-act="closeModal">Close</button></div>
+    <p class="note">Mark students who have withdrawn from the course. They stay on the roster with "Withdrawn" next to their name and are no longer listed as missing exams. Papers already scanned for them still count.</p>
+    <div class="list">${rows}</div>`);
 }
 
 /* ---------- Export tab ---------- */
@@ -540,6 +567,7 @@ async function confirmImport() {
     await saveExam(e); closeModal(); R = { view: "exam", id: e.id, tab: S.rosters.has(e.quizClass) ? "scan" : "roster" }; render(); toast("Exam created.");
   } else {
     const r = { ...pi.roster, importedAt: Date.now() }, old = S.rosters.get(r.code);
+    if (old?.withdrawn) { const ids = new Set(r.students.map(s => s.id)); r.withdrawn = Object.fromEntries(Object.entries(old.withdrawn).filter(([id]) => ids.has(id))); }
     if (old) {
       const oi = rosterIndex(old), ni = rosterIndex(r);
       for (const e of [...S.exams.values()].filter(x => x.quizClass === r.code)) for (const p of examPapers(e)) {
@@ -685,6 +713,14 @@ const A = {
   applyKey(d) { applyKey(S.exams.get(R.id), +d.n, d.letters, d.drop === "1"); },
   keyCheck() { scanMode = { type: "keycheck" }; keyCheck = null; R.tab = "scan"; render(); toast("Scan the filled-in key sheet."); },
   clearCheck() { keyCheck = null; render(); },
+  openRoster(d) { openRoster(d.code); },
+  async setWithdrawn(d) {
+    const r = S.rosters.get(d.code), s = r.students.find(x => x.id === d.sid);
+    if (d.on === "1" && !confirm(`Mark ${s.first} ${s.last} as withdrawn? They stay on the roster but are no longer listed as missing exams.`)) return;
+    r.withdrawn = r.withdrawn || {};
+    if (d.on === "1") r.withdrawn[d.sid] = Date.now(); else delete r.withdrawn[d.sid];
+    await DB.put("rosters", r); openRoster(d.code); render();
+  },
   blankSheet2() { offerFiles([new File([blankSheets2upPDF()], "Exam Scanner Answer Sheets - 2 per page.pdf", { type: "application/pdf" })], "Answer sheets ready"); },
   blankSheet() { offerFiles([new File([blankSheetsPDF()], "Exam Scanner Answer Sheet.pdf", { type: "application/pdf" })], "Answer sheet ready"); },
   printKeys() { const exam = S.exams.get(R.id); offerFiles([new File([keysPDF(exam, ["A", "B", "C"])], fileName(exam, "Answer Keys", "pdf"), { type: "application/pdf" })], "Answer keys ready"); },

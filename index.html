@@ -18,18 +18,21 @@
   --bg: #f4f5f7; --surface: #ffffff; --text: #1b1f24; --muted: #5b6470; --border: #d7dbe1;
   --accent: #1f6feb; --accent-text: #ffffff; --ok: #1a7f37; --warn: #9a5700; --bad: #c62828;
   --chip: #eef1f5; --banner: #fff4e0; --shadow: 0 1px 2px rgba(0,0,0,.06);
+  --miss-ab: #8a4b00; --miss-ab-bg: #ffe2b3; --miss-c: #5b2bb5; --miss-c-bg: #e8dcff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0f1216; --surface: #181c22; --text: #e8ebef; --muted: #9aa4b0; --border: #2b313a;
     --accent: #4c8dff; --accent-text: #0b0d10; --ok: #3fb950; --warn: #e3a13b; --bad: #ff6b6b;
     --chip: #222831; --banner: #2a2415; --shadow: none;
+    --miss-ab: #ffc46b; --miss-ab-bg: #4a3210; --miss-c: #c9b0ff; --miss-c-bg: #33255a;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0f1216; --surface: #181c22; --text: #e8ebef; --muted: #9aa4b0; --border: #2b313a;
   --accent: #4c8dff; --accent-text: #0b0d10; --ok: #3fb950; --warn: #e3a13b; --bad: #ff6b6b;
   --chip: #222831; --banner: #2a2415; --shadow: none;
+  --miss-ab: #ffc46b; --miss-ab-bg: #4a3210; --miss-c: #c9b0ff; --miss-c-bg: #33255a;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; font: -apple-system-body; }
@@ -70,6 +73,13 @@ button:disabled { opacity: .45; cursor: default; }
 .row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border);
   border-radius: 12px; padding: 10px 12px; font-weight: 400; min-height: 56px; }
 .row.static { cursor: default; }
+/* roster status areas: A/B and C each get their own colour when missing */
+.pills { display: grid; grid-template-columns: repeat(2, minmax(84px, auto)); gap: 6px; }
+.pill { display: inline-block; text-align: center; font-size: .8rem; font-weight: 700; padding: 5px 8px; border-radius: 8px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--ok); }
+.pill.miss-ab { background: var(--miss-ab-bg); color: var(--miss-ab); }
+.pill.miss-c { background: var(--miss-c-bg); color: var(--miss-c); }
+.row.withdrawn .row-title, .row.withdrawn .row-sub { color: var(--muted); }
 .row-main { flex: 1; min-width: 0; }
 .row-title { font-weight: 600; overflow-wrap: anywhere; }
 .row-sub { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
@@ -136,9 +146,9 @@ input[type=range] { width: 100%; }
 <div class="toast" id="toast" role="status"></div>
 <canvas id="camCanvas" hidden></canvas>
 <video id="camVideo" playsinline muted autoplay hidden></video>
-<script src="engine.js?v=1.1.0"></script>
-<script src="logic.js?v=1.1.0"></script>
-<script src="pdfgen.js?v=1.1.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="engine.js?v=1.2.0"></script>
+<script src="logic.js?v=1.2.0"></script>
+<script src="pdfgen.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>
