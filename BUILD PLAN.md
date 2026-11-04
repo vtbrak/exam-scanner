@@ -37,6 +37,11 @@ Not yet tested on the iPhone:
 - The bubbles are small targets for tap-to-fix on a phone (about 20 pt apart). Consider pinch-zoom on the paper image if mis-taps happen.
 - Manual taps can create multi-letter answers without a flag; the change is logged and the score updates.
 
+## Publishing (since 2026-11-04: pushed by git, no manual uploads)
+- `app/` is a git clone of **github.com/vtbrak/exam-scanner** (branch `main`); GitHub Pages serves it at https://vtbrak.github.io/exam-scanner/.
+- Login: a fine-grained token for that repo only, saved in the macOS Keychain under the repo's own path (`credential.useHttpPath true` is set in `app/`), so other repos' logins are untouched. To replace it, run `zsh .claude/github-login.sh` in the user's Terminal; it never erases other logins.
+- Release: bump the version (below), test, then `git commit` and `git push` from `app/`. Check the Pages run at https://api.github.com/repos/vtbrak/exam-scanner/actions/runs; a GitHub 500 on "Deploy to GitHub Pages" is transient (push an empty commit to retry). Then confirm with https://vtbrak.github.io/exam-scanner/app.js.
+
 ## Releasing an update (avoids the phone loading stale files)
 - Bump the version in **three** places: `APP_VERSION` in `app.js`, the `?v=` on the four script tags in `index.html`, and `CACHE` in `sw.js` (when its file list or logic changes).
 - `sw.js` fetches with `cache: "no-cache"`, so the phone checks GitHub for changes instead of reusing a copy for up to 10 minutes (added in 1.1.0).
