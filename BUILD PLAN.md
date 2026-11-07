@@ -39,7 +39,7 @@ Not yet tested on the iPhone:
 
 ## Publishing (since 2026-11-04: pushed by git, no manual uploads)
 - `app/` is a git clone of **github.com/vtbrak/exam-scanner** (branch `main`); GitHub Pages serves it at https://vtbrak.github.io/exam-scanner/.
-- Login: a fine-grained token for that repo only, saved in the macOS Keychain under the repo's own path (`credential.useHttpPath true` is set in `app/`), so other repos' logins are untouched. To replace it, run `zsh .claude/github-login.sh` in the user's Terminal; it never erases other logins.
+- Login: a fine-grained token for that repo only, saved in the macOS Keychain as its own entry: tied to the repo path (`credential.useHttpPath true` in `app/`) and under the account name `exam-scanner-token` (the remote URL is `https://exam-scanner-token@github.com/vtbrak/exam-scanner.git`), so other repos' `vtbrak` logins never replace or clear it. To replace it, run `zsh .claude/github-login.sh` in the user's Terminal; it erases nothing and tests the login.
 - Release: bump the version (below), test, then `git commit` and `git push` from `app/`. Check the Pages run at https://api.github.com/repos/vtbrak/exam-scanner/actions/runs; a GitHub 500 on "Deploy to GitHub Pages" is transient (push an empty commit to retry). Then confirm with https://vtbrak.github.io/exam-scanner/app.js.
 
 ## Releasing an update (avoids the phone loading stale files)
