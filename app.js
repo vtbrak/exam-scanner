@@ -1,6 +1,6 @@
 /* Exam Scanner — storage, screens and actions. Depends on engine.js, logic.js, pdfgen.js. */
 "use strict";
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.2.1";
 
 /* ============================================================
    Storage (IndexedDB, on this phone only)
@@ -111,6 +111,10 @@ function scoreText(exam, p) { const g = grade(exam, p); return g ? `${g.earned}/
 function render() {
   if (R.view !== "exam" || R.tab !== "scan") scanner?.stop();
   const app = $("#app");
+  // Only <main> scrolls; keep its position when the same screen is redrawn (e.g. after tapping Acknowledge).
+  const where = R.view + "|" + (R.id || "") + "|" + (R.tab || ""), keep = render.where === where ? $("main")?.scrollTop || 0 : 0;
+  render.where = where;
+  requestAnimationFrame(() => { const m = $("main"); if (m) m.scrollTop = keep; });
   if (R.view === "home") app.innerHTML = homeHTML();
   else {
     const exam = S.exams.get(R.id); if (!exam) { R = { view: "home", filter: "" }; return render(); }
